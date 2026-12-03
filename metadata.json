@@ -1,0 +1,6 @@
+{
+  "name": "CareerOS",
+  "description": "An AI career ecosystem for students uniting career discovery, skill diagnostics, roadmaps, portfolio labs, resume tailoring, opportunity matching, mock interviews, and an autonomous career agent.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
