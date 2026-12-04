@@ -1,3 +1,4 @@
+import { memo, useEffect } from "react";
 import {
   Award,
   BarChart3,
@@ -51,7 +52,7 @@ export const MODULE_ITEMS: Array<{
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
-export function Sidebar({
+export const Sidebar = memo(function Sidebar({
   activeModule,
   onSelect,
   profile,
@@ -60,9 +61,18 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseMobile();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
+
   const renderNav = (isCollapsed: boolean) => (
     <div
-      className={`flex h-full flex-col justify-between bg-[var(--bg-stone)] border-r border-[var(--border-hairline)] transition-all duration-200 ${
+      className={`flex h-full flex-col justify-between bg-[var(--bg-stone)] border-r border-[var(--border-hairline)] ${
         isCollapsed ? "w-[72px]" : "w-[252px]"
       }`}
     >
@@ -70,6 +80,7 @@ export function Sidebar({
         <div className="flex items-center justify-between px-4 h-16 border-b border-[var(--border-hairline)] shrink-0">
           {!isCollapsed ? (
             <button
+              type="button"
               onClick={() => {
                 onSelect("dashboard");
                 onCloseMobile();
@@ -88,7 +99,9 @@ export function Sidebar({
             </button>
           ) : (
             <button
+              type="button"
               onClick={() => onSelect("dashboard")}
+              aria-label="CareerOS Home"
               title="CareerOS"
               className="mx-auto cursor-pointer"
             >
@@ -96,46 +109,56 @@ export function Sidebar({
             </button>
           )}
           <button
+            type="button"
             onClick={onToggleCollapse}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!isCollapsed}
             className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
           >
             {isCollapsed ? (
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
             ) : (
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             )}
           </button>
           <button
+            type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation"
-            className="lg:hidden p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="lg:hidden p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <nav className="px-2.5 py-3 space-y-0.5 overflow-y-auto flex-1" aria-label="Primary Navigation">
+        <nav
+          className="px-2.5 py-3 space-y-0.5 overflow-y-auto flex-1"
+          aria-label="Primary Navigation"
+        >
           {MODULE_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => {
                   onSelect(item.id);
                   onCloseMobile();
                 }}
+                aria-current={isActive ? "page" : undefined}
+                aria-label={isCollapsed ? item.label : undefined}
                 title={isCollapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 px-3 py-2 text-[13px] rounded-md transition-colors text-left whitespace-nowrap cursor-pointer border ${
                   isActive
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border-[var(--accent-terracotta)] shadow-xs"
-                    : "text-[var(--text-secondary)] border-transparent hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)] font-medium"
+                    : "text-[var(--text-secondary)] border-transparent hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] font-medium"
                 }`}
               >
                 <Icon
+                  aria-hidden="true"
                   className={`w-4 h-4 shrink-0 ${
-                    isActive ? "text-[var(--accent-terracotta)]" : "text-[var(--text-secondary)]"
+                    isActive ? "text-[var(--text-terracotta)]" : "text-[var(--text-secondary)]"
                   }`}
                 />
                 {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -147,11 +170,12 @@ export function Sidebar({
 
       {!isCollapsed && (
         <button
+          type="button"
           onClick={() => {
             onSelect("settings");
             onCloseMobile();
           }}
-          className="p-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/60 text-left hover:bg-[var(--bg-surface)] transition-colors cursor-pointer shrink-0"
+          className="p-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] text-left hover:bg-[var(--bg-stone)] transition-colors cursor-pointer shrink-0"
         >
           <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
             {profile.name}
@@ -170,7 +194,12 @@ export function Sidebar({
         {renderNav(collapsed)}
       </aside>
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden flex no-print">
+        <div
+          className="fixed inset-0 z-40 lg:hidden flex no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+        >
           <div
             className="fixed inset-0 bg-black/40"
             onClick={onCloseMobile}
@@ -181,4 +210,4 @@ export function Sidebar({
       )}
     </>
   );
-}
+});

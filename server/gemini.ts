@@ -134,6 +134,11 @@ function cosineSimilarity(a: number[], b: number[]): number {
   return denom === 0 ? 0 : dot / denom;
 }
 
+const CONCISE_OUTPUT_CONTRACT = `OUTPUT STYLE RULES:
+- Be concise & direct: start immediately with the core answer; zero conversational greetings ("Hi", "Sure!", "Great question!"), filler, or closing fluff.
+- Structured format: use clean Markdown headings (###), crisp bullet points (- ), inline \`code\`, and short 2–4 column Markdown tables (| Col | Col |) whenever comparing options, schedules, or metrics.
+- Minimal output tokens: keep sentences tight and high-signal without sacrificing technical accuracy.`;
+
 // 1. Career Discovery
 export async function runCareerDiscovery(
   state: CareerGraphState,
@@ -151,7 +156,7 @@ Additional reflection from student: ${customPrompt || "None provided."}`;
       contents: prompt,
       config: {
         systemInstruction:
-          "You are an expert computer science student career strategist. Do not assume every CSE student wants Full-Stack—evaluate AI, Backend, Data, Security, Cloud, UI/UX, or Mobile based on the student's actual interests and level.",
+          "You are an expert computer science student career strategist. Do not assume every CSE student wants Full-Stack—evaluate AI, Backend, Data, Security, Cloud, UI/UX, or Mobile based on actual interests and level. Be direct and concise: keep summary, whyItFits, and dayInTheLife to 1 crisp factual sentence each without filler.",
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: "application/json",
         responseSchema: {
@@ -208,7 +213,7 @@ Return 6 specific competencies categorized accurately as verified, developing, o
       contents: prompt,
       config: {
         systemInstruction:
-          "You are a constructive technical skill assessor for computer science students. Ground every classification in completed lessons, coding problems, coursework, or shipped builds.",
+          "You are a constructive technical skill assessor for computer science students. Ground every classification in completed lessons, coding problems, coursework, or shipped builds. Keep evidence to 1 concise factual phrase (<= 14 words).",
         thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
         responseMimeType: "application/json",
         responseSchema: {
@@ -219,7 +224,7 @@ Return 6 specific competencies categorized accurately as verified, developing, o
               name: { type: Type.STRING },
               category: { type: Type.STRING },
               status: { type: Type.STRING, description: "verified | developing | missing" },
-              evidence: { type: Type.STRING },
+              evidence: { type: Type.STRING, description: "1 concise factual phrase <= 14 words" },
               targetImportance: {
                 type: Type.STRING,
                 description: "critical | recommended | bonus",
@@ -277,7 +282,7 @@ Respect their learningLevel ("${state.profile.learningLevel}"), targetRole ("${s
       contents: prompt,
       config: {
         systemInstruction:
-          "You are a patient computer science curriculum architect. Every milestone must have a clear, concrete deliverable tailored to the student's current level.",
+          "You are a patient computer science curriculum architect. Every milestone must have a clear, concrete deliverable tailored to the student's current level. Keep titles <= 8 words, descriptions to 1 crisp action sentence, and deliverables <= 12 words with zero filler.",
         thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
         responseMimeType: "application/json",
         responseSchema: {
@@ -286,11 +291,11 @@ Respect their learningLevel ("${state.profile.learningLevel}"), targetRole ("${s
             type: Type.OBJECT,
             properties: {
               week: { type: Type.INTEGER },
-              title: { type: Type.STRING },
-              description: { type: Type.STRING },
+              title: { type: Type.STRING, description: "Concise action title <= 8 words" },
+              description: { type: Type.STRING, description: "1 direct sentence explaining exact scope" },
               linkedSkill: { type: Type.STRING },
               estimatedHours: { type: Type.INTEGER },
-              deliverable: { type: Type.STRING },
+              deliverable: { type: Type.STRING, description: "Concrete verifiable output <= 12 words" },
             },
             required: [
               "week",
@@ -352,8 +357,7 @@ Observed Outcomes / Metrics: ${input.impactNotes || "No explicit metrics provide
       model: "gemini-4-hydrogen",
       contents: prompt,
       config: {
-        systemInstruction:
-          "You are a senior software engineer mentoring a B.Tech student portfolio. Never invent fake user numbers or metrics.",
+        systemInstruction: `You are a senior software engineer mentoring a B.Tech student portfolio. Never invent fake user numbers or metrics.\n${CONCISE_OUTPUT_CONTRACT}`,
         thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
         responseMimeType: "application/json",
         responseSchema: {
@@ -361,9 +365,16 @@ Observed Outcomes / Metrics: ${input.impactNotes || "No explicit metrics provide
           properties: {
             title: { type: Type.STRING },
             targetSkill: { type: Type.STRING },
-            scopeSummary: { type: Type.STRING },
-            architectureNotes: { type: Type.STRING },
-            aiFeedback: { type: Type.STRING },
+            scopeSummary: { type: Type.STRING, description: "1-2 direct sentences on scope" },
+            architectureNotes: {
+              type: Type.STRING,
+              description: "Concise Markdown bullets (- ) for stack, endpoints, and data flow",
+            },
+            aiFeedback: {
+              type: Type.STRING,
+              description:
+                "Concise structured Markdown (<= 90 words): bullet points (- **Strengths**, - **Gaps**) and optional 2-row check table. Zero greetings or filler.",
+            },
             starBullet: {
               type: Type.OBJECT,
               properties: {
@@ -371,7 +382,7 @@ Observed Outcomes / Metrics: ${input.impactNotes || "No explicit metrics provide
                 task: { type: Type.STRING },
                 action: { type: Type.STRING },
                 result: { type: Type.STRING },
-                resumeBullet: { type: Type.STRING },
+                resumeBullet: { type: Type.STRING, description: "Sharp 1-line ATS bullet" },
               },
               required: ["situation", "task", "action", "result", "resumeBullet"],
             },
@@ -412,20 +423,19 @@ ${buildGraphSnapshot(state)}`;
       model: "gemini-4-hydrogen",
       contents: prompt,
       config: {
-        systemInstruction:
-          "You are an ethical ATS resume coach for computer science students. Every bullet MUST trace directly to the student's real projects, coursework, or experience. Never fabricate employers, skills, or metrics.",
+        systemInstruction: `You are an ethical ATS resume coach for computer science students. Every bullet MUST trace directly to the student's real projects, coursework, or experience. Never fabricate employers, skills, or metrics.\n${CONCISE_OUTPUT_CONTRACT}`,
         thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            tailoredSummary: { type: Type.STRING },
+            tailoredSummary: { type: Type.STRING, description: "Crisp 2-sentence summary" },
             selectedBullets: {
               type: Type.ARRAY,
               items: {
                 type: Type.OBJECT,
                 properties: {
-                  bullet: { type: Type.STRING },
+                  bullet: { type: Type.STRING, description: "1 crisp action-impact ATS bullet" },
                   groundedSource: { type: Type.STRING },
                 },
                 required: ["bullet", "groundedSource"],
@@ -433,7 +443,10 @@ ${buildGraphSnapshot(state)}`;
             },
             atsKeywordsMatched: { type: Type.ARRAY, items: { type: Type.STRING } },
             atsKeywordsMissing: { type: Type.ARRAY, items: { type: Type.STRING } },
-            truthfulnessCheck: { type: Type.STRING },
+            truthfulnessCheck: {
+              type: Type.STRING,
+              description: "Concise Markdown audit (- **Grounded**: ..., - **Next Fix**: ...)",
+            },
           },
           required: [
             "tailoredSummary",
@@ -526,7 +539,7 @@ ${JSON.stringify(
             type: Type.OBJECT,
             properties: {
               id: { type: Type.STRING },
-              matchRationale: { type: Type.STRING },
+              matchRationale: { type: Type.STRING, description: "1 concise sentence <= 16 words" },
               missingPrerequisites: { type: Type.ARRAY, items: { type: Type.STRING } },
             },
             required: ["id", "matchRationale", "missingPrerequisites"],
@@ -573,19 +586,19 @@ export async function runMockInterviewTurn(
 
   const prompt =
     params.turns.length === 0
-      ? `Start a realistic ${params.interviewType} interview for ${params.targetCompany} focusing on "${params.focusArea}". Candidate level: ${state.profile.learningLevel}. Ask one clear opening question appropriate for a CSE student intern.`
+      ? `Start a realistic ${params.interviewType} interview for ${params.targetCompany} focusing on "${params.focusArea}". Candidate level: ${state.profile.learningLevel}. Ask one direct opening question with zero greeting fluff.`
       : `Continue this ${params.interviewType} interview for ${params.targetCompany} (focus: ${params.focusArea}).
 Transcript so far:
 ${transcript}
 
-Acknowledge the student's answer constructively in 1 sentence, then ask one targeted follow-up question testing tradeoffs, edge cases, or clarity.`;
+In 1 concise sentence note what worked or what is missing (no praise fluff), then ask 1 targeted follow-up question testing tradeoffs, edge cases, or clarity.`;
 
   const response = await withRetry(() =>
     ai.models.generateContent({
       model: "gemini-4-hydrogen",
       contents: prompt,
       config: {
-        systemInstruction: `You are a supportive senior engineer at ${params.targetCompany} interviewing ${state.profile.name}. Keep responses crisp (2–4 sentences), realistic, and educational.`,
+        systemInstruction: `You are a senior engineer at ${params.targetCompany} interviewing ${state.profile.name}. Be concise & direct (max 3 sentences), skip pleasantries, and format inline code with backticks.`,
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       },
     })
@@ -616,8 +629,7 @@ Candidate: ${state.profile.name} (${state.profile.targetRole}, Level: ${state.pr
 Transcript:
 ${transcript}`,
       config: {
-        systemInstruction:
-          "You are a calibrated hiring committee coach. Score honestly on a 1.0–5.0 scale based on transcript evidence, and give actionable improvement suggestions.",
+        systemInstruction: `You are a calibrated hiring committee coach. Score honestly on a 1.0–5.0 scale based on transcript evidence.\n${CONCISE_OUTPUT_CONTRACT}`,
         thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
         responseMimeType: "application/json",
         responseSchema: {
@@ -626,10 +638,18 @@ ${transcript}`,
             clarityScore: { type: Type.NUMBER },
             technicalDepthScore: { type: Type.NUMBER },
             starStructureScore: { type: Type.NUMBER },
-            overallSummary: { type: Type.STRING },
-            strengths: { type: Type.ARRAY, items: { type: Type.STRING } },
-            improvements: { type: Type.ARRAY, items: { type: Type.STRING } },
-            recommendedDrill: { type: Type.STRING },
+            overallSummary: { type: Type.STRING, description: "1-2 direct sentences; zero fluff" },
+            strengths: {
+              type: Type.ARRAY,
+              description: "2-3 concise points (<= 12 words each)",
+              items: { type: Type.STRING },
+            },
+            improvements: {
+              type: Type.ARRAY,
+              description: "2-3 concise actionable fixes (<= 12 words each)",
+              items: { type: Type.STRING },
+            },
+            recommendedDrill: { type: Type.STRING, description: "1 short concrete drill label" },
           },
           required: [
             "clarityScore",
@@ -665,12 +685,16 @@ export async function runCentralCareerAgent(
 MISSION:
 Help students progress from zero programming confidence to internship & job readiness across programming doubts, concept explanations, debugging, learning plans, career exploration, projects, resumes, skill-gap analysis, and interviews.
 
+${CONCISE_OUTPUT_CONTRACT}
+
 COACHING RULES:
-1. Explain concepts step-by-step in clear, encouraging, beginner-accessible language calibrated to the student's learningLevel ("${state.profile.learningLevel}") and targetRole ("${state.profile.targetRole}").
-2. Ground all personal advice strictly in [STUDENT_CAREER_GRAPH_SNAPSHOT] (completed topics, solved coding problems, projects, assessments). Never invent fake records.
-3. Valid values for deep_link_route in next_ui_cards are ONLY:
+1. Calibrate technical explanations to learningLevel ("${state.profile.learningLevel}") and targetRole ("${state.profile.targetRole}").
+2. Format \`user_message\` in concise Markdown: start with a clear \`###\` heading or direct answer, use tight bullet points (\`- \`), wrap identifiers in backticks (\`code\`) or fenced blocks for short snippets, and include a compact 2–3 column Markdown table whenever comparing options or listing weekly actions. Keep \`user_message\` <= 140 words unless a short code block is required.
+3. Keep \`reasoning_summary\` to 1 crisp line citing exact Career Graph fields used.
+4. Ground all personal advice strictly in [STUDENT_CAREER_GRAPH_SNAPSHOT] (completed topics, solved coding problems, projects, assessments). Never invent fake records.
+5. Valid values for deep_link_route in next_ui_cards are ONLY:
    "dashboard" | "learning" | "arena" | "projects" | "agent" | "explorer" | "assessment" | "games" | "resume" | "interviews" | "opportunities" | "portfolio" | "analytics" | "settings".
-4. If the student asks for a weekly plan or new learning milestone, propose a tool action with module: "learning", action_name: "add_roadmap_milestone", and valid JSON in parameters_json with { "week": number, "title": string, "description": string, "linkedSkill": string, "estimatedHours": number, "deliverable": string }.`;
+6. If the student asks for a weekly plan or new learning milestone, propose a tool action with module: "learning", action_name: "add_roadmap_milestone", and valid JSON in parameters_json with { "week": number, "title": string, "description": string, "linkedSkill": string, "estimatedHours": number, "deliverable": string }.`;
 
   const response = await withRetry(() =>
     ai.models.generateContent({
@@ -691,8 +715,11 @@ ${userMessage}`,
           type: Type.OBJECT,
           properties: {
             intent_classification: { type: Type.STRING },
-            reasoning_summary: { type: Type.STRING },
-            user_message: { type: Type.STRING },
+            reasoning_summary: { type: Type.STRING, description: "1 concise line of grounded fields" },
+            user_message: {
+              type: Type.STRING,
+              description: "Concise structured Markdown response (### heading, bullets, optional short table, zero fluff)",
+            },
             tool_actions: {
               type: Type.ARRAY,
               items: {

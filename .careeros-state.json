@@ -79,7 +79,7 @@
       "s3-advjs": 100
     },
     "streakDays": 5,
-    "lastActiveDate": "2026-12-03",
+    "lastActiveDate": "2026-12-04",
     "weeklyActivityHours": [
       {
         "day": "Mon",
@@ -130,7 +130,7 @@
         "passedCount": 3,
         "totalCount": 3,
         "executionMode": "live-js",
-        "timestamp": "2026-12-03T07:57:02.511Z"
+        "timestamp": "2026-12-04T10:49:05.064Z"
       }
     ],
     "codingStreak": 3
@@ -156,7 +156,7 @@
       "recommendedProblemIds": [
         "prob-ds-valid-parens"
       ],
-      "takenAt": "2026-12-03T07:57:02.511Z"
+      "takenAt": "2026-12-04T10:49:05.064Z"
     }
   ],
   "gameProgress": {
@@ -374,7 +374,7 @@
       "githubUrl": "https://github.com/akshara-cse/careeros",
       "liveDemoUrl": "https://careeros-demo.example.com",
       "status": "reviewed",
-      "aiFeedback": "Strong capstone demonstrating end-to-end full-stack ownership and safe server-side AI integration.",
+      "aiFeedback": "### Project Review\n- **Strength**: Full-stack React + Express ownership with server-isolated Gemini JSON schemas.\n- **Next Fix**: Publish live demo walkthrough and automated API endpoint tests.\n\n| Area | Status | Action |\n| --- | --- | --- |\n| Persistence | Ready | File-backed Express store |\n| Live Demo | Pending | Add walkthrough notes |",
       "starBullets": [
         {
           "id": "star-1",
@@ -430,7 +430,7 @@
       ],
       "githubUrl": "https://github.com/akshara-cse/campus-hack-portal",
       "status": "completed",
-      "aiFeedback": "Excellent real-world traction (320+ participants). Keep highlighting the indexed SQL query design.",
+      "aiFeedback": "### Project Review\n- **Traction**: Verified production usage across `320+` participants and `75+` teams.\n- **Interview Tip**: Highlight indexed SQL skill-tag matching and duplicate-join guards.",
       "starBullets": [
         {
           "id": "star-2",
@@ -517,8 +517,8 @@
       "Unit Testing (Jest/Vitest)",
       "Docker CI"
     ],
-    "truthfulnessCheck": "Verified: Every bullet maps directly to Akshara's documented projects and campus leadership.",
-    "updatedAt": "2026-12-03T07:57:02.511Z"
+    "truthfulnessCheck": "- **Verified**: All `3` bullets map directly to Project Lab builds and Campus Dev Society work.\n- **Next Gain**: Add automated tests (`Vitest` / `node:test`) to cover missing JD keywords.",
+    "updatedAt": "2026-12-04T10:49:05.064Z"
   },
   "opportunities": [
     {
@@ -684,30 +684,31 @@
       "focusArea": "React State, Express REST APIs & Key Security",
       "interviewType": "technical",
       "targetCompany": "Full-Stack Mock Round",
-      "createdAt": "2026-12-03T07:57:02.511Z",
+      "createdAt": "2026-12-04T10:49:05.064Z",
       "turns": [
         {
           "role": "interviewer",
           "content": "How do you safely handle form submissions in React and ensure sensitive API keys never leak to the browser?",
-          "timestamp": "2026-12-03T07:57:02.511Z"
+          "timestamp": "2026-12-04T10:49:05.064Z"
         },
         {
           "role": "candidate",
           "content": "I prevent default reload, validate state, send JSON to an Express route, and store all third-party API keys strictly in server environment variables.",
-          "timestamp": "2026-12-03T07:57:02.511Z"
+          "timestamp": "2026-12-04T10:49:05.064Z"
         }
       ],
       "evaluation": {
         "clarityScore": 4.3,
         "technicalDepthScore": 4.1,
         "starStructureScore": 4,
-        "overallSummary": "Clear explanation of client-server boundary and key isolation. Add detail on HTTP status codes (400 vs 500) and disabled submit states.",
+        "overallSummary": "Clear client-server boundary and key isolation. Tighten with HTTP status codes (`400` vs `500`) and loading-state guards.",
         "strengths": [
-          "Strong grasp of React controlled forms and Express proxy isolation",
-          "Concise, beginner-friendly technical phrasing"
+          "Clear separation of React controlled forms and Express proxy",
+          "Accurate server-side environment variable key protection"
         ],
         "improvements": [
-          "Mention parameterized database queries and input validation libraries"
+          "Specify 400 validation vs 500 error handling",
+          "Mention parameterized SQL queries and schema validation"
         ],
         "recommendedDrill": "Full-Stack Integration & SQL CRUD Question Bank Drill"
       }
@@ -718,8 +719,8 @@
       "id": "msg-welcome",
       "role": "agent",
       "intent": "study_guidance",
-      "text": "Hi Akshara! You have completed Stages 1 and 2 and are now on Stage 3 (React & Reusable Components) on your path toward Full-Stack Development. Finish today's React Components lesson and solve 'Valid Brackets Stack Check' in the Coding Arena to push your readiness higher.",
-      "reasoningSummary": "Checked learningProgress (14 completed topics), active goal (Full-Stack Development), and open Coding Arena / Roadmap targets.",
+      "text": "### Current Status: Stage 3 — Full-Stack Track\n\n- **Completed**: Stages 1–2 (`14` topics), `2` Coding Arena drills, `100%` Fundamentals score.\n- **Next Target**: Finish `React & Reusable Components` and solve `Valid Brackets Stack Check`.\n\n| Priority | Module | Action |\n| --- | --- | --- |\n| 1 | Learning Path | Complete Stage 3 React Components + quiz |\n| 2 | Coding Arena | Pass `Valid Brackets Stack Check` |\n| 3 | Project Lab | Check off Student System REST routes |",
+      "reasoningSummary": "Checked learningProgress (14 completed topics), targetRole (Full-Stack Development), and open tasks.",
       "nextUiCards": [
         {
           "title": "Continue Stage 3: React & Components",
@@ -740,7 +741,7 @@
           "priority": "medium"
         }
       ],
-      "timestamp": "2026-12-03T07:57:02.511Z"
+      "timestamp": "2026-12-04T10:49:05.064Z"
     }
   ],
   "contextEvents": [
@@ -749,21 +750,21 @@
       "sourceModule": "learning",
       "eventType": "LessonCompleted",
       "summary": "Completed Stage 3 · Advanced JS & Async Patterns (100% quiz)",
-      "timestamp": "2026-12-03T07:57:02.511Z"
+      "timestamp": "2026-12-04T10:49:05.064Z"
     },
     {
       "id": "evt-2",
       "sourceModule": "arena",
       "eventType": "ProblemSolved",
       "summary": "Passed all 3 live test cases for Sum of Even Numbers (JS)",
-      "timestamp": "2026-12-03T07:57:02.511Z"
+      "timestamp": "2026-12-04T10:49:05.064Z"
     },
     {
       "id": "evt-3",
       "sourceModule": "assessment",
       "eventType": "AssessmentGraded",
       "summary": "Scored 100% on Programming Fundamentals assessment",
-      "timestamp": "2026-12-03T07:57:02.511Z"
+      "timestamp": "2026-12-04T10:49:05.064Z"
     }
   ]
 }

@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { CheckSquare, ExternalLink, FolderGit2, Loader2, Plus, Square } from "lucide-react";
 import { PROJECT_STARTER_TEMPLATES, type ProjectTemplate } from "../data/gamesAndAssessments";
 import { api } from "../lib/api";
+import { safeExternalUrl } from "../lib/careerMetrics";
 import type { CareerGraphState, PortfolioProject } from "../types/career";
+import { IsoModuleEmblem } from "./ArchAccents";
+import { StructuredMarkdown } from "./StructuredMarkdown";
 
 interface ModuleProjectsProps {
   state: CareerGraphState;
@@ -16,7 +19,6 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
   const [showAddForm, setShowAddForm] = useState(false);
   const [showAiReview, setShowAiReview] = useState(false);
 
-  // Add Custom Project state
   const [title, setTitle] = useState("");
   const [level, setLevel] = useState<"Beginner" | "Intermediate" | "Advanced">("Beginner");
   const [track, setTrack] = useState<"Frontend" | "Backend" | "Full-Stack">("Full-Stack");
@@ -24,7 +26,6 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
   const [scopeSummary, setScopeSummary] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
 
-  // AI Scaffold / STAR Review state
   const [aiMode, setAiMode] = useState<"scaffold" | "review">("scaffold");
   const [aiSkill, setAiSkill] = useState("REST APIs & Database CRUD");
   const [aiTitle, setAiTitle] = useState("");
@@ -32,47 +33,58 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
   const [aiMetrics, setAiMetrics] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
 
-  // Local GitHub URL drafts per project
   const [repoDrafts, setRepoDrafts] = useState<Record<string, string>>({});
 
-  const filtered = state.projects.filter((p) => {
-    const lOk = levelFilter === "All" || p.level === levelFilter;
-    const tOk = trackFilter === "All" || p.track === trackFilter;
-    return lOk && tOk;
-  });
+  const filtered = useMemo(
+    () =>
+      state.projects.filter((p) => {
+        const lOk = levelFilter === "All" || p.level === levelFilter;
+        const tOk = trackFilter === "All" || p.track === trackFilter;
+        return lOk && tOk;
+      }),
+    [state.projects, levelFilter, trackFilter]
+  );
 
-  const handleAddTemplate = async (tpl: ProjectTemplate) => {
-    try {
-      const next = await api.post<CareerGraphState>("/api/projects/create", {
-        title: tpl.title,
-        level: tpl.level,
-        track: tpl.track,
-        targetSkill: tpl.targetSkill,
-        technologies: tpl.technologies,
-        scopeSummary: tpl.scopeSummary,
-        architectureNotes: tpl.architectureNotes,
-        features: tpl.features,
-        learningObjectives: tpl.learningObjectives,
-        checklistSteps: tpl.checklistSteps,
-        status: "in_progress",
-      });
-      onStateChange(next);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Could not add template project");
-    }
-  };
+  const handleAddTemplate = useCallback(
+    async (tpl: ProjectTemplate) => {
+      try {
+        const next = await api.post<CareerGraphState>("/api/projects/create", {
+          title: tpl.title,
+          level: tpl.level,
+          track: tpl.track,
+          targetSkill: tpl.targetSkill,
+          technologies: tpl.technologies,
+          scopeSummary: tpl.scopeSummary,
+          architectureNotes: tpl.architectureNotes,
+          features: tpl.features,
+          learningObjectives: tpl.learningObjectives,
+          checklistSteps: tpl.checklistSteps,
+          status: "in_progress",
+        });
+        onStateChange(next);
+      } catch (err) {
+        onError(err instanceof Error ? err.message : "Could not add template project");
+      }
+    },
+    [onStateChange, onError]
+  );
 
   const handleCreateCustom = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedUrl = githubUrl.trim();
+    if (trimmedUrl && !safeExternalUrl(trimmedUrl)) {
+      onError("Please enter a valid https:// GitHub URL or leave the field blank.");
+      return;
+    }
     try {
       const next = await api.post<CareerGraphState>("/api/projects/create", {
-        title,
+        title: title.trim(),
         level,
         track,
         targetSkill: track,
         technologies: technologies.split(",").map((s) => s.trim()).filter(Boolean),
-        scopeSummary,
-        githubUrl,
+        scopeSummary: scopeSummary.trim(),
+        githubUrl: trimmedUrl,
         status: "in_progress",
       });
       onStateChange(next);
@@ -85,32 +97,42 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
     }
   };
 
-  const handleToggleStep = async (projectId: string, stepId: string) => {
-    try {
-      const next = await api.post<CareerGraphState>("/api/projects/toggle-step", {
-        projectId,
-        stepId,
-      });
-      onStateChange(next);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Could not update checklist");
-    }
-  };
+  const handleToggleStep = useCallback(
+    async (projectId: string, stepId: string) => {
+      try {
+        const next = await api.post<CareerGraphState>("/api/projects/toggle-step", {
+          projectId,
+          stepId,
+        });
+        onStateChange(next);
+      } catch (err) {
+        onError(err instanceof Error ? err.message : "Could not update checklist");
+      }
+    },
+    [onStateChange, onError]
+  );
 
-  const handleUpdateMeta = async (
-    projectId: string,
-    patch: { githubUrl?: string; status?: PortfolioProject["status"] }
-  ) => {
-    try {
-      const next = await api.post<CareerGraphState>("/api/projects/update", {
-        projectId,
-        ...patch,
-      });
-      onStateChange(next);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Could not update project details");
-    }
-  };
+  const handleUpdateMeta = useCallback(
+    async (
+      projectId: string,
+      patch: { githubUrl?: string; status?: PortfolioProject["status"] }
+    ) => {
+      if (patch.githubUrl !== undefined && patch.githubUrl.trim() && !safeExternalUrl(patch.githubUrl)) {
+        onError("Repository URL must start with http:// or https://");
+        return;
+      }
+      try {
+        const next = await api.post<CareerGraphState>("/api/projects/update", {
+          projectId,
+          ...patch,
+        });
+        onStateChange(next);
+      } catch (err) {
+        onError(err instanceof Error ? err.message : "Could not update project details");
+      }
+    },
+    [onStateChange, onError]
+  );
 
   const handleAiSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,36 +163,43 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
   return (
     <div className="space-y-6">
       <section className="cos-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-medium text-[var(--text-secondary)]">
-            Practical Build Workspace · {state.projects.length} Active & Completed Projects
-          </p>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Project Lab</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Build beginner to advanced projects step-by-step, track completion checklists, save GitHub URLs, and extract STAR resume bullets.
-          </p>
+        <div className="flex items-start gap-4">
+          <IsoModuleEmblem module="projects" className="w-10 h-10 shrink-0 hidden sm:block" />
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-[var(--text-secondary)]">
+              Practical Build Workspace · {state.projects.length} Active &amp; Completed Projects
+            </p>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">Project Lab</h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Build beginner to advanced projects step-by-step, track completion checklists, save GitHub URLs, and extract STAR resume bullets.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
+            type="button"
+            aria-expanded={showAddForm}
             onClick={() => {
-              setShowAddForm(!showAddForm);
+              setShowAddForm((prev) => !prev);
               setShowAiReview(false);
             }}
             className="cos-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden="true" />
             Add Custom Project
           </button>
           <button
+            type="button"
+            aria-expanded={showAiReview}
             onClick={() => {
-              setShowAiReview(!showAiReview);
+              setShowAiReview((prev) => !prev);
               setShowAddForm(false);
             }}
             className="cos-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold cursor-pointer"
           >
-            <FolderGit2 className="w-4 h-4" />
-            AI Spec & STAR Review
+            <FolderGit2 className="w-4 h-4" aria-hidden="true" />
+            AI Spec &amp; STAR Review
           </button>
         </div>
       </section>
@@ -180,10 +209,11 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
           <h2 className="text-base font-bold mb-4">Add Your Own Project</h2>
           <form onSubmit={handleCreateCustom} className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              <label htmlFor="proj-title" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Project Title
               </label>
               <input
+                id="proj-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
@@ -192,10 +222,11 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              <label htmlFor="proj-level" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Level
               </label>
               <select
+                id="proj-level"
                 value={level}
                 onChange={(e) => setLevel(e.target.value as typeof level)}
                 className="cos-input w-full px-3 py-2 text-sm"
@@ -206,10 +237,11 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              <label htmlFor="proj-track" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Track
               </label>
               <select
+                id="proj-track"
                 value={track}
                 onChange={(e) => setTrack(e.target.value as typeof track)}
                 className="cos-input w-full px-3 py-2 text-sm"
@@ -220,10 +252,11 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              <label htmlFor="proj-desc" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Description
               </label>
               <input
+                id="proj-desc"
                 value={scopeSummary}
                 onChange={(e) => setScopeSummary(e.target.value)}
                 required
@@ -232,20 +265,23 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              <label htmlFor="proj-tech" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Technologies (comma-separated)
               </label>
               <input
+                id="proj-tech"
                 value={technologies}
                 onChange={(e) => setTechnologies(e.target.value)}
                 className="cos-input w-full px-3 py-2 text-sm"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              <label htmlFor="proj-url" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 GitHub Repo URL (optional)
               </label>
               <input
+                id="proj-url"
+                type="url"
                 value={githubUrl}
                 onChange={(e) => setGithubUrl(e.target.value)}
                 placeholder="https://github.com/username/repo"
@@ -270,26 +306,28 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
 
       {showAiReview && (
         <section className="cos-card p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">Gemini Project Architect & STAR Extractor</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold">Gemini Project Architect &amp; STAR Extractor</h2>
             <div className="flex p-1 bg-[var(--bg-stone)] rounded-md border border-[var(--border-hairline)]">
               <button
                 type="button"
+                aria-pressed={aiMode === "scaffold"}
                 onClick={() => setAiMode("scaffold")}
                 className={`px-3 py-1 text-xs font-semibold rounded-sm cursor-pointer ${
                   aiMode === "scaffold" ? "bg-[var(--bg-surface)] text-[var(--text-primary)]" : "text-[var(--text-secondary)]"
                 }`}
               >
-                Generate Idea & Spec
+                Generate Idea &amp; Spec
               </button>
               <button
                 type="button"
+                aria-pressed={aiMode === "review"}
                 onClick={() => setAiMode("review")}
                 className={`px-3 py-1 text-xs font-semibold rounded-sm cursor-pointer ${
                   aiMode === "review" ? "bg-[var(--bg-surface)] text-[var(--text-primary)]" : "text-[var(--text-secondary)]"
                 }`}
               >
-                Review Build & Extract STAR
+                Review Build &amp; Extract STAR
               </button>
             </div>
           </div>
@@ -297,10 +335,11 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
           <form onSubmit={handleAiSubmit} className="space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                <label htmlFor="ai-proj-skill" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                   Target Skill
                 </label>
                 <input
+                  id="ai-proj-skill"
                   value={aiSkill}
                   onChange={(e) => setAiSkill(e.target.value)}
                   required
@@ -309,10 +348,11 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
               </div>
               {aiMode === "review" && (
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                  <label htmlFor="ai-proj-title" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                     Project Title
                   </label>
                   <input
+                    id="ai-proj-title"
                     value={aiTitle}
                     onChange={(e) => setAiTitle(e.target.value)}
                     required
@@ -323,20 +363,32 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
             </div>
             {aiMode === "review" && (
               <>
-                <textarea
-                  rows={2}
-                  value={aiArch}
-                  onChange={(e) => setAiArch(e.target.value)}
-                  required
-                  placeholder="Describe what you built and the stack used..."
-                  className="cos-input w-full px-3 py-2 text-sm"
-                />
-                <input
-                  value={aiMetrics}
-                  onChange={(e) => setAiMetrics(e.target.value)}
-                  placeholder="Measured outcomes (optional)"
-                  className="cos-input w-full px-3 py-2 text-sm"
-                />
+                <div>
+                  <label htmlFor="ai-proj-arch" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                    Architecture Summary
+                  </label>
+                  <textarea
+                    id="ai-proj-arch"
+                    rows={2}
+                    value={aiArch}
+                    onChange={(e) => setAiArch(e.target.value)}
+                    required
+                    placeholder="Describe what you built and the stack used..."
+                    className="cos-input w-full px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ai-proj-metrics" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                    Measured Outcomes (optional)
+                  </label>
+                  <input
+                    id="ai-proj-metrics"
+                    value={aiMetrics}
+                    onChange={(e) => setAiMetrics(e.target.value)}
+                    placeholder="Measured outcomes (optional)"
+                    className="cos-input w-full px-3 py-2 text-sm"
+                  />
+                </div>
               </>
             )}
             <div className="flex justify-end">
@@ -345,7 +397,7 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
                 disabled={aiLoading}
                 className="cos-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold disabled:opacity-60 cursor-pointer"
               >
-                {aiLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {aiLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                 {aiLoading ? "Generating..." : aiMode === "scaffold" ? "Generate Project Spec" : "Extract STAR Bullet"}
               </button>
             </div>
@@ -353,16 +405,17 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
         </section>
       )}
 
-      {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter projects by difficulty">
           {(["All", "Beginner", "Intermediate", "Advanced"] as const).map((lv) => (
             <button
               key={lv}
+              type="button"
+              aria-pressed={levelFilter === lv}
               onClick={() => setLevelFilter(lv)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md border cursor-pointer ${
                 levelFilter === lv
-                  ? "bg-[var(--accent-navy)] text-white border-transparent"
+                  ? "bg-[var(--accent-navy)] text-[#F5F3ED] border-transparent"
                   : "cos-btn-secondary"
               }`}
             >
@@ -370,10 +423,12 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter projects by track">
           {(["All", "Frontend", "Backend", "Full-Stack"] as const).map((tr) => (
             <button
               key={tr}
+              type="button"
+              aria-pressed={trackFilter === tr}
               onClick={() => setTrackFilter(tr)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md border cursor-pointer ${
                 trackFilter === tr
@@ -387,11 +442,11 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
         </div>
       </div>
 
-      {/* Active & Completed Projects */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {filtered.map((project) => {
           const doneCount = project.checklist.filter((c) => c.done).length;
           const draftRepo = repoDrafts[project.id] ?? project.githubUrl ?? "";
+          const validRepoUrl = safeExternalUrl(project.githubUrl);
           return (
             <article key={project.id} className="cos-card p-6 space-y-4">
               <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
@@ -432,7 +487,7 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
                 <div className="cos-surface p-4 space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-[var(--text-primary)]">
-                      Development Roadmap & Checklist
+                      Development Roadmap &amp; Checklist
                     </span>
                     <span className="font-mono tabular-nums text-[var(--text-secondary)]">
                       {doneCount}/{project.checklist.length}
@@ -442,13 +497,15 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
                     {project.checklist.map((step) => (
                       <button
                         key={step.id}
+                        type="button"
+                        aria-pressed={step.done}
                         onClick={() => handleToggleStep(project.id, step.id)}
                         className="w-full flex items-center gap-2 text-left text-xs cursor-pointer"
                       >
                         {step.done ? (
-                          <CheckSquare className="w-4 h-4 text-[var(--accent-sage)] shrink-0" />
+                          <CheckSquare className="w-4 h-4 text-[var(--text-sage)] shrink-0" aria-hidden="true" />
                         ) : (
-                          <Square className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
+                          <Square className="w-4 h-4 text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
                         )}
                         <span
                           className={
@@ -465,9 +522,9 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
                 </div>
               )}
 
-              {/* GitHub Repository Link Field */}
               <div className="flex items-center gap-2 pt-1">
                 <input
+                  aria-label={`GitHub repository URL for ${project.title}`}
                   value={draftRepo}
                   onChange={(e) =>
                     setRepoDrafts((prev) => ({ ...prev, [project.id]: e.target.value }))
@@ -476,32 +533,48 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
                   className="cos-input flex-1 px-3 py-1.5 text-xs font-mono"
                 />
                 <button
+                  type="button"
                   onClick={() => handleUpdateMeta(project.id, { githubUrl: draftRepo })}
                   className="cos-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   Save Repo
                 </button>
-                {project.githubUrl && (
+                {validRepoUrl && (
                   <a
-                    href={project.githubUrl}
+                    href={validRepoUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    aria-label={`Open ${project.title} repository in new tab`}
                     title="Open repository"
                   >
-                    <ExternalLink className="w-4 h-4" />
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
                   </a>
                 )}
               </div>
 
+              {project.architectureNotes && (
+                <div className="cos-surface p-3.5 space-y-1.5">
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">Architecture</p>
+                  <StructuredMarkdown content={project.architectureNotes} className="text-xs" />
+                </div>
+              )}
+
+              {project.aiFeedback && (
+                <div className="pt-3 border-t border-[var(--border-hairline)] space-y-1.5">
+                  <StructuredMarkdown content={project.aiFeedback} className="text-xs" />
+                </div>
+              )}
+
               {project.starBullets.length > 0 && (
                 <div className="pt-3 border-t border-[var(--border-hairline)] space-y-1.5">
-                  <p className="text-xs font-semibold text-[var(--accent-sage)]">
+                  <p className="text-xs font-semibold text-[var(--text-sage)]">
                     Resume STAR Highlight
                   </p>
-                  <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                    {project.starBullets[0].resumeBullet}
-                  </p>
+                  <StructuredMarkdown
+                    content={`- ${project.starBullets[0].resumeBullet}`}
+                    className="text-xs"
+                  />
                 </div>
               )}
             </article>
@@ -509,7 +582,6 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
         })}
       </section>
 
-      {/* Starter Blueprint Templates */}
       <section className="cos-card p-6 space-y-4">
         <div>
           <h2 className="text-base font-bold text-[var(--text-primary)]">
@@ -530,7 +602,7 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
                 className="cos-surface p-4 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-1.5">
-                  <p className="text-xs text-[var(--accent-slate)] font-medium">
+                  <p className="text-xs text-[var(--text-slate)] font-medium">
                     {tpl.level} · {tpl.track}
                   </p>
                   <p className="text-sm font-bold text-[var(--text-primary)]">{tpl.title}</p>
@@ -540,6 +612,7 @@ export function ModuleProjects({ state, onStateChange, onError }: ModuleProjects
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => handleAddTemplate(tpl)}
                   disabled={exists}
                   className="cos-btn-primary w-full py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"

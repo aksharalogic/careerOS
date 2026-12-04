@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   Award,
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   Linkedin,
   Settings,
 } from "lucide-react";
+import { safeExternalUrl } from "../lib/careerMetrics";
 import type { CareerGraphState, ModuleId } from "../types/career";
 import { SubtleArchCornerAccent } from "./ArchAccents";
 
@@ -19,24 +21,31 @@ interface ModulePortfolioProps {
 export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
   const { profile, projects, skills, resume, arenaProgress, gameProgress } = state;
 
-  const verifiedSkills = skills.filter((s) => s.status === "verified");
-  const developingSkills = skills.filter((s) => s.status === "developing");
-  const completedProjects = projects.filter(
-    (p) => p.status === "completed" || p.status === "reviewed"
+  const { verifiedSkills, developingSkills, completedProjects } = useMemo(
+    () => ({
+      verifiedSkills: skills.filter((s) => s.status === "verified"),
+      developingSkills: skills.filter((s) => s.status === "developing"),
+      completedProjects: projects.filter(
+        (p) => p.status === "completed" || p.status === "reviewed"
+      ),
+    }),
+    [skills, projects]
   );
+
+  const githubHref = safeExternalUrl(profile.githubUrl);
+  const linkedinHref = safeExternalUrl(profile.linkedinUrl);
 
   return (
     <div className="space-y-6">
-      {/* Hero Student Showcase Header */}
       <section className="cos-card p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2.5 max-w-3xl">
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
-            <span className="text-[var(--accent-terracotta)] font-semibold">
+            <span className="text-[var(--text-terracotta)] font-semibold">
               {profile.major}
             </span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span>{profile.university}</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span>Class of {profile.graduationYear}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
@@ -50,42 +59,44 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
-            {profile.githubUrl && (
+            {githubHref && (
               <a
-                href={profile.githubUrl}
+                href={githubHref}
                 target="_blank"
                 rel="noreferrer"
                 className="cos-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
               >
-                <Github className="w-3.5 h-3.5" />
+                <Github className="w-3.5 h-3.5" aria-hidden="true" />
                 GitHub
-                <ExternalLink className="w-3 h-3 opacity-60" />
+                <ExternalLink className="w-3 h-3 opacity-60" aria-hidden="true" />
               </a>
             )}
-            {profile.linkedinUrl && (
+            {linkedinHref && (
               <a
-                href={profile.linkedinUrl}
+                href={linkedinHref}
                 target="_blank"
                 rel="noreferrer"
                 className="cos-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
               >
-                <Linkedin className="w-3.5 h-3.5" />
+                <Linkedin className="w-3.5 h-3.5" aria-hidden="true" />
                 LinkedIn
-                <ExternalLink className="w-3 h-3 opacity-60" />
+                <ExternalLink className="w-3 h-3 opacity-60" aria-hidden="true" />
               </a>
             )}
             <button
+              type="button"
               onClick={() => onNavigate("resume")}
               className="cos-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               Open Resume
             </button>
             <button
+              type="button"
               onClick={() => onNavigate("settings")}
               className="cos-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-3.5 h-3.5" aria-hidden="true" />
               Edit Profile
             </button>
           </div>
@@ -94,14 +105,13 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
         <SubtleArchCornerAccent />
       </section>
 
-      {/* Portfolio Snapshot Stats */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="cos-card p-4">
-          <p className="text-xs text-[var(--text-secondary)]">Active & Shipped Projects</p>
+          <p className="text-xs text-[var(--text-secondary)]">Active &amp; Shipped Projects</p>
           <p className="text-2xl font-bold tabular-nums mt-1 text-[var(--text-primary)]">
             {projects.length}
           </p>
-          <p className="text-[11px] text-[var(--accent-sage)] mt-0.5">
+          <p className="text-[11px] text-[var(--text-sage)] mt-0.5">
             {completedProjects.length} completed
           </p>
         </div>
@@ -128,13 +138,12 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
           <p className="text-2xl font-bold tabular-nums mt-1 text-[var(--text-primary)]">
             {gameProgress.earnedBadges.length}
           </p>
-          <p className="text-[11px] text-[var(--accent-terracotta)] mt-0.5">
+          <p className="text-[11px] text-[var(--text-terracotta)] mt-0.5">
             Level {gameProgress.level} · {gameProgress.points} XP
           </p>
         </div>
       </section>
 
-      {/* Projects Showcase */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
@@ -146,10 +155,11 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
             </p>
           </div>
           <button
+            type="button"
             onClick={() => onNavigate("projects")}
             className="cos-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
           >
-            <FolderGit2 className="w-3.5 h-3.5" />
+            <FolderGit2 className="w-3.5 h-3.5" aria-hidden="true" />
             Manage Projects
           </button>
         </div>
@@ -157,11 +167,13 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {projects.map((proj) => {
             const doneSteps = proj.checklist.filter((c) => c.done).length;
+            const projRepo = safeExternalUrl(proj.githubUrl);
+            const projDemo = safeExternalUrl(proj.liveDemoUrl);
             return (
               <article key={proj.id} className="cos-card p-5 space-y-3 flex flex-col justify-between">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[var(--accent-slate)]">
+                    <span className="font-semibold text-[var(--text-slate)]">
                       {proj.level} · {proj.track}
                     </span>
                     <span className="capitalize px-2 py-0.5 rounded bg-[var(--bg-stone)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-primary)]">
@@ -201,25 +213,25 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
                     Checklist: {doneSteps}/{proj.checklist.length} steps
                   </span>
                   <div className="flex items-center gap-3">
-                    {proj.githubUrl && (
+                    {projRepo && (
                       <a
-                        href={proj.githubUrl}
+                        href={projRepo}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[var(--accent-terracotta)] hover:underline"
+                        className="inline-flex items-center gap-1 font-semibold text-[var(--text-terracotta)] hover:underline"
                       >
-                        <Github className="w-3.5 h-3.5" />
+                        <Github className="w-3.5 h-3.5" aria-hidden="true" />
                         Repository
                       </a>
                     )}
-                    {proj.liveDemoUrl && (
+                    {projDemo && (
                       <a
-                        href={proj.liveDemoUrl}
+                        href={projDemo}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[var(--accent-sage)] hover:underline"
+                        className="inline-flex items-center gap-1 font-semibold text-[var(--text-sage)] hover:underline"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         Live Demo
                       </a>
                     )}
@@ -231,16 +243,16 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
         </div>
       </section>
 
-      {/* Skills + Certifications & Achievements */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 cos-card p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[var(--text-primary)]">
-              Verified & Developing Skills
+              Verified &amp; Developing Skills
             </h2>
             <button
+              type="button"
               onClick={() => onNavigate("assessment")}
-              className="text-xs font-semibold text-[var(--accent-terracotta)] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[var(--text-terracotta)] hover:underline cursor-pointer"
             >
               Take Assessment →
             </button>
@@ -255,10 +267,10 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
                   <span
                     className={`text-[11px] font-semibold capitalize ${
                       skill.status === "verified"
-                        ? "text-[var(--accent-sage)]"
+                        ? "text-[var(--text-sage)]"
                         : skill.status === "developing"
-                        ? "text-[var(--accent-slate)]"
-                        : "text-[var(--accent-terracotta)]"
+                        ? "text-[var(--text-slate)]"
+                        : "text-[var(--text-terracotta)]"
                     }`}
                   >
                     {skill.status}
@@ -285,7 +297,7 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
               <ul className="space-y-2 text-xs">
                 {resume.certifications.map((cert, idx) => (
                   <li key={idx} className="flex items-start gap-2 text-[var(--text-primary)]">
-                    <CheckCircle2 className="w-4 h-4 text-[var(--accent-sage)] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--text-sage)] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{cert}</span>
                   </li>
                 ))}
@@ -295,12 +307,12 @@ export function ModulePortfolio({ state, onNavigate }: ModulePortfolioProps) {
 
           <div className="pt-4 border-t border-[var(--border-hairline)]">
             <h2 className="text-base font-bold text-[var(--text-primary)] mb-2">
-              Achievements & Badges
+              Achievements &amp; Badges
             </h2>
             <ul className="space-y-2 text-xs mb-3">
               {resume.achievements.map((ach, idx) => (
                 <li key={idx} className="flex items-start gap-2 text-[var(--text-primary)]">
-                  <Award className="w-4 h-4 text-[var(--accent-terracotta)] shrink-0 mt-0.5" />
+                  <Award className="w-4 h-4 text-[var(--text-terracotta)] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{ach}</span>
                 </li>
               ))}

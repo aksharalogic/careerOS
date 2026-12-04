@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ArrowRight, Check, Loader2, Send } from "lucide-react";
 import { api } from "../lib/api";
 import type { AgentMessage, CareerGraphState, ModuleId } from "../types/career";
+import { IsoModuleEmblem } from "./ArchAccents";
+import { StructuredMarkdown } from "./StructuredMarkdown";
 
 interface ModuleAgentProps {
   state: CareerGraphState;
@@ -26,39 +28,46 @@ export function ModuleAgent({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
 
-  const sendMessage = async (text: string) => {
-    if (!text.trim() || sending) return;
-    setSending(true);
-    try {
-      const res = await api.post<{ reply: AgentMessage; state: CareerGraphState }>(
-        "/api/ai/agent",
-        { message: text.trim() }
-      );
-      onStateChange(res.state);
-      setInput("");
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "AI Career Coach could not respond");
-    } finally {
-      setSending(false);
-    }
-  };
+  const sendMessage = useCallback(
+    async (text: string) => {
+      if (!text.trim() || sending) return;
+      setSending(true);
+      try {
+        const res = await api.post<{ reply: AgentMessage; state: CareerGraphState }>(
+          "/api/ai/agent",
+          { message: text.trim() }
+        );
+        onStateChange(res.state);
+        setInput("");
+      } catch (err) {
+        onError(err instanceof Error ? err.message : "AI Career Coach could not respond");
+      } finally {
+        setSending(false);
+      }
+    },
+    [sending, onStateChange, onError]
+  );
 
-  const handleConfirmTool = async (messageId: string, actionIndex: number) => {
-    try {
-      const next = await api.post<CareerGraphState>("/api/ai/agent/execute-tool", {
-        messageId,
-        actionIndex,
-      });
-      onStateChange(next);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Could not apply suggested milestone");
-    }
-  };
+  const handleConfirmTool = useCallback(
+    async (messageId: string, actionIndex: number) => {
+      try {
+        const next = await api.post<CareerGraphState>("/api/ai/agent/execute-tool", {
+          messageId,
+          actionIndex,
+        });
+        onStateChange(next);
+      } catch (err) {
+        onError(err instanceof Error ? err.message : "Could not apply suggested milestone");
+      }
+    },
+    [onStateChange, onError]
+  );
 
   return (
     <div className="space-y-6">
       <section className="cos-card p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-4">
+          <IsoModuleEmblem module="agent" className="w-10 h-10 shrink-0 hidden sm:block" />
           <div>
             <p className="text-xs font-medium text-[var(--text-secondary)]">
               Context-Aware Mentor · Goal: {state.profile.targetRole} · Level:{" "}
@@ -88,7 +97,11 @@ export function ModuleAgent({
       </section>
 
       <section className="cos-card flex flex-col">
-        <div className="p-6 space-y-4 max-h-[520px] overflow-y-auto">
+        <div
+          className="p-6 space-y-4 max-h-[520px] overflow-y-auto"
+          aria-live="polite"
+          aria-label="Coach conversation history"
+        >
           {state.agentMessages.map((msg) => (
             <div
               key={msg.id}
@@ -119,13 +132,10 @@ export function ModuleAgent({
                 </span>
               </div>
 
-              <p
-                className={`text-sm leading-relaxed whitespace-pre-wrap ${
-                  msg.role === "user" ? "text-[#F5F3ED]" : "text-[var(--text-primary)]"
-                }`}
-              >
-                {msg.text}
-              </p>
+              <StructuredMarkdown
+                content={msg.text}
+                tone={msg.role === "user" ? "inverse" : "default"}
+              />
 
               {msg.reasoningSummary && (
                 <p className="text-xs text-[var(--text-secondary)] border-t border-[var(--border-hairline)] pt-2">
@@ -148,8 +158,8 @@ export function ModuleAgent({
                         <p className="text-[var(--text-secondary)] truncate">{tool.parameters_json}</p>
                       </div>
                       {tool.executed ? (
-                        <span className="inline-flex items-center gap-1 text-[var(--accent-sage)] font-semibold shrink-0">
-                          <Check className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 text-[var(--text-sage)] font-semibold shrink-0">
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
                           {tool.executionNote || "Applied"}
                         </span>
                       ) : tool.requires_user_confirmation ? (
@@ -176,9 +186,9 @@ export function ModuleAgent({
                       className="text-left bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-terracotta)] rounded-md p-3 transition-colors flex flex-col justify-between gap-1.5 cursor-pointer"
                     >
                       <p className="text-xs font-semibold text-[var(--text-primary)]">{card.title}</p>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-terracotta)]">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-terracotta)]">
                         {card.cta_label}
-                        <ArrowRight className="w-3 h-3" />
+                        <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </span>
                     </button>
                   ))}
@@ -196,6 +206,8 @@ export function ModuleAgent({
           className="p-4 border-t border-[var(--border-hairline)] flex items-center gap-3"
         >
           <input
+            id="coach-message-input"
+            aria-label="Ask AI Career Coach"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask any programming question, concept explanation, debugging tip, or career doubt..."
@@ -206,7 +218,11 @@ export function ModuleAgent({
             disabled={sending || !input.trim()}
             className="cos-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold disabled:opacity-55 whitespace-nowrap cursor-pointer"
           >
-            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {sending ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Send className="w-4 h-4" aria-hidden="true" />
+            )}
             {sending ? "Thinking..." : "Send"}
           </button>
         </form>

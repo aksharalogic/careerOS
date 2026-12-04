@@ -310,8 +310,14 @@ export function createInitialCareerState(): CareerGraphState {
         githubUrl: "https://github.com/akshara-cse/careeros",
         liveDemoUrl: "https://careeros-demo.example.com",
         status: "reviewed",
-        aiFeedback:
-          "Strong capstone demonstrating end-to-end full-stack ownership and safe server-side AI integration.",
+        aiFeedback: `### Project Review
+- **Strength**: Full-stack React + Express ownership with server-isolated Gemini JSON schemas.
+- **Next Fix**: Publish live demo walkthrough and automated API endpoint tests.
+
+| Area | Status | Action |
+| --- | --- | --- |
+| Persistence | Ready | File-backed Express store |
+| Live Demo | Pending | Add walkthrough notes |`,
         starBullets: [
           {
             id: "star-1",
@@ -349,8 +355,9 @@ export function createInitialCareerState(): CareerGraphState {
         ],
         githubUrl: "https://github.com/akshara-cse/campus-hack-portal",
         status: "completed",
-        aiFeedback:
-          "Excellent real-world traction (320+ participants). Keep highlighting the indexed SQL query design.",
+        aiFeedback: `### Project Review
+- **Traction**: Verified production usage across \`320+\` participants and \`75+\` teams.
+- **Interview Tip**: Highlight indexed SQL skill-tag matching and duplicate-join guards.`,
         starBullets: [
           {
             id: "star-2",
@@ -434,8 +441,8 @@ export function createInitialCareerState(): CareerGraphState {
       ],
       atsKeywordsMatched: ["TypeScript", "React", "Node.js", "Express", "SQL", "REST APIs", "Git"],
       atsKeywordsMissing: ["Unit Testing (Jest/Vitest)", "Docker CI"],
-      truthfulnessCheck:
-        "Verified: Every bullet maps directly to Akshara's documented projects and campus leadership.",
+      truthfulnessCheck: `- **Verified**: All \`3\` bullets map directly to Project Lab builds and Campus Dev Society work.
+- **Next Gain**: Add automated tests (\`Vitest\` / \`node:test\`) to cover missing JD keywords.`,
       updatedAt: now,
     },
     opportunities: [
@@ -589,13 +596,14 @@ export function createInitialCareerState(): CareerGraphState {
           technicalDepthScore: 4.1,
           starStructureScore: 4.0,
           overallSummary:
-            "Clear explanation of client-server boundary and key isolation. Add detail on HTTP status codes (400 vs 500) and disabled submit states.",
+            "Clear client-server boundary and key isolation. Tighten with HTTP status codes (`400` vs `500`) and loading-state guards.",
           strengths: [
-            "Strong grasp of React controlled forms and Express proxy isolation",
-            "Concise, beginner-friendly technical phrasing",
+            "Clear separation of React controlled forms and Express proxy",
+            "Accurate server-side environment variable key protection",
           ],
           improvements: [
-            "Mention parameterized database queries and input validation libraries",
+            "Specify 400 validation vs 500 error handling",
+            "Mention parameterized SQL queries and schema validation",
           ],
           recommendedDrill: "Full-Stack Integration & SQL CRUD Question Bank Drill",
         },
@@ -606,9 +614,18 @@ export function createInitialCareerState(): CareerGraphState {
         id: "msg-welcome",
         role: "agent",
         intent: "study_guidance",
-        text: "Hi Akshara! You have completed Stages 1 and 2 and are now on Stage 3 (React & Reusable Components) on your path toward Full-Stack Development. Finish today's React Components lesson and solve 'Valid Brackets Stack Check' in the Coding Arena to push your readiness higher.",
+        text: `### Current Status: Stage 3 — Full-Stack Track
+
+- **Completed**: Stages 1–2 (\`14\` topics), \`2\` Coding Arena drills, \`100%\` Fundamentals score.
+- **Next Target**: Finish \`React & Reusable Components\` and solve \`Valid Brackets Stack Check\`.
+
+| Priority | Module | Action |
+| --- | --- | --- |
+| 1 | Learning Path | Complete Stage 3 React Components + quiz |
+| 2 | Coding Arena | Pass \`Valid Brackets Stack Check\` |
+| 3 | Project Lab | Check off Student System REST routes |`,
         reasoningSummary:
-          "Checked learningProgress (14 completed topics), active goal (Full-Stack Development), and open Coding Arena / Roadmap targets.",
+          "Checked learningProgress (14 completed topics), targetRole (Full-Stack Development), and open tasks.",
         nextUiCards: [
           {
             title: "Continue Stage 3: React & Components",
@@ -660,28 +677,109 @@ export function createInitialCareerState(): CareerGraphState {
 
 function hydrateWithDefaults(parsed: Partial<CareerGraphState>): CareerGraphState {
   const fresh = createInitialCareerState();
+  const parsedLp = parsed.learningProgress;
+  const parsedAp = parsed.arenaProgress;
+  const parsedGp = parsed.gameProgress;
+  const parsedResume = parsed.resume;
+
   return {
     ...fresh,
     ...parsed,
-    profile: { ...fresh.profile, ...(parsed.profile || {}) },
-    learningProgress: { ...fresh.learningProgress, ...(parsed.learningProgress || {}) },
-    arenaProgress: { ...fresh.arenaProgress, ...(parsed.arenaProgress || {}) },
-    gameProgress: { ...fresh.gameProgress, ...(parsed.gameProgress || {}) },
-    resume: { ...fresh.resume, ...(parsed.resume || {}) },
+    profile: { ...fresh.profile, ...(parsed.profile ?? {}) },
+    learningProgress: {
+      ...fresh.learningProgress,
+      ...(parsedLp ?? {}),
+      completedTopicIds: Array.isArray(parsedLp?.completedTopicIds)
+        ? parsedLp.completedTopicIds
+        : fresh.learningProgress.completedTopicIds,
+      quizScores:
+        parsedLp?.quizScores && typeof parsedLp.quizScores === "object"
+          ? parsedLp.quizScores
+          : fresh.learningProgress.quizScores,
+      weeklyActivityHours: Array.isArray(parsedLp?.weeklyActivityHours)
+        ? parsedLp.weeklyActivityHours
+        : fresh.learningProgress.weeklyActivityHours,
+    },
+    arenaProgress: {
+      ...fresh.arenaProgress,
+      ...(parsedAp ?? {}),
+      solvedProblemIds: Array.isArray(parsedAp?.solvedProblemIds)
+        ? parsedAp.solvedProblemIds
+        : fresh.arenaProgress.solvedProblemIds,
+      attemptedProblemIds: Array.isArray(parsedAp?.attemptedProblemIds)
+        ? parsedAp.attemptedProblemIds
+        : fresh.arenaProgress.attemptedProblemIds,
+      submissions: Array.isArray(parsedAp?.submissions)
+        ? parsedAp.submissions
+        : fresh.arenaProgress.submissions,
+    },
+    gameProgress: {
+      ...fresh.gameProgress,
+      ...(parsedGp ?? {}),
+      completedChallengeIds: Array.isArray(parsedGp?.completedChallengeIds)
+        ? parsedGp.completedChallengeIds
+        : fresh.gameProgress.completedChallengeIds,
+      earnedBadges: Array.isArray(parsedGp?.earnedBadges)
+        ? parsedGp.earnedBadges
+        : fresh.gameProgress.earnedBadges,
+    },
+    resume: {
+      ...fresh.resume,
+      ...(parsedResume ?? {}),
+      education: Array.isArray(parsedResume?.education)
+        ? parsedResume.education
+        : fresh.resume.education,
+      technicalSkills: Array.isArray(parsedResume?.technicalSkills)
+        ? parsedResume.technicalSkills
+        : fresh.resume.technicalSkills,
+      certifications: Array.isArray(parsedResume?.certifications)
+        ? parsedResume.certifications
+        : fresh.resume.certifications,
+      achievements: Array.isArray(parsedResume?.achievements)
+        ? parsedResume.achievements
+        : fresh.resume.achievements,
+      experiences: Array.isArray(parsedResume?.experiences)
+        ? parsedResume.experiences
+        : fresh.resume.experiences,
+      selectedBullets: Array.isArray(parsedResume?.selectedBullets)
+        ? parsedResume.selectedBullets
+        : fresh.resume.selectedBullets,
+      atsKeywordsMatched: Array.isArray(parsedResume?.atsKeywordsMatched)
+        ? parsedResume.atsKeywordsMatched
+        : fresh.resume.atsKeywordsMatched,
+      atsKeywordsMissing: Array.isArray(parsedResume?.atsKeywordsMissing)
+        ? parsedResume.atsKeywordsMissing
+        : fresh.resume.atsKeywordsMissing,
+    },
     dailyTasks: Array.isArray(parsed.dailyTasks) ? parsed.dailyTasks : fresh.dailyTasks,
     assessmentResults: Array.isArray(parsed.assessmentResults)
       ? parsed.assessmentResults
       : fresh.assessmentResults,
+    discoveryTracks: Array.isArray(parsed.discoveryTracks)
+      ? parsed.discoveryTracks
+      : fresh.discoveryTracks,
+    skills: Array.isArray(parsed.skills) ? parsed.skills : fresh.skills,
+    roadmap: Array.isArray(parsed.roadmap) ? parsed.roadmap : fresh.roadmap,
+    interviews: Array.isArray(parsed.interviews) ? parsed.interviews : fresh.interviews,
+    agentMessages: Array.isArray(parsed.agentMessages)
+      ? parsed.agentMessages
+      : fresh.agentMessages,
+    contextEvents: Array.isArray(parsed.contextEvents)
+      ? parsed.contextEvents
+      : fresh.contextEvents,
     projects: Array.isArray(parsed.projects)
       ? parsed.projects.map((p, idx) => ({
           ...p,
           id: p.id || `proj-migrated-${idx}`,
           level: p.level ?? ("Intermediate" as const),
           track: p.track ?? ("Full-Stack" as const),
-          technologies: p.technologies ?? ["React", "TypeScript", "Node.js"],
-          features: p.features ?? [],
-          learningObjectives: p.learningObjectives ?? [],
-          checklist: p.checklist ?? [],
+          technologies: Array.isArray(p.technologies)
+            ? p.technologies
+            : ["React", "TypeScript", "Node.js"],
+          features: Array.isArray(p.features) ? p.features : [],
+          learningObjectives: Array.isArray(p.learningObjectives) ? p.learningObjectives : [],
+          checklist: Array.isArray(p.checklist) ? p.checklist : [],
+          starBullets: Array.isArray(p.starBullets) ? p.starBullets : [],
           githubUrl: p.githubUrl ?? "",
         }))
       : fresh.projects,
@@ -690,6 +788,8 @@ function hydrateWithDefaults(parsed: Partial<CareerGraphState>): CareerGraphStat
           ...o,
           category: o.category ?? ("Internship" as const),
           sourceType: o.sourceType ?? ("Sample Listing" as const),
+          requiredSkills: Array.isArray(o.requiredSkills) ? o.requiredSkills : [],
+          missingPrerequisites: Array.isArray(o.missingPrerequisites) ? o.missingPrerequisites : [],
           saved: o.saved ?? false,
           applicationStatus: o.applicationStatus ?? ("Not Applied" as const),
         }))
@@ -697,26 +797,26 @@ function hydrateWithDefaults(parsed: Partial<CareerGraphState>): CareerGraphStat
   };
 }
 
-class CareerStore {
+export class CareerStore {
   private state: CareerGraphState;
+  private readonly dataFile: string;
 
-  constructor() {
+  constructor(dataFilePath: string = DATA_FILE) {
+    this.dataFile = dataFilePath;
     this.state = this.loadFromDisk();
   }
 
   private loadFromDisk(): CareerGraphState {
     try {
-      if (fs.existsSync(DATA_FILE)) {
-        const raw = fs.readFileSync(DATA_FILE, "utf-8");
+      if (fs.existsSync(this.dataFile)) {
+        const raw = fs.readFileSync(this.dataFile, "utf-8");
         const parsed = JSON.parse(raw) as Partial<CareerGraphState>;
         if (parsed && parsed.profile) {
-          // Ensure schema completeness for newly added student modules
+          const hydrated = hydrateWithDefaults(parsed);
           if (!parsed.learningProgress || !parsed.arenaProgress || !parsed.profile.learningLevel) {
-            const hydrated = hydrateWithDefaults(parsed);
             this.saveToDisk(hydrated);
-            return hydrated;
           }
-          return hydratedOrRaw(parsed as CareerGraphState);
+          return hydrated;
         }
       }
     } catch (err) {
@@ -729,7 +829,7 @@ class CareerStore {
 
   private saveToDisk(state: CareerGraphState) {
     try {
-      fs.writeFileSync(DATA_FILE, JSON.stringify(state, null, 2), "utf-8");
+      fs.writeFileSync(this.dataFile, JSON.stringify(state, null, 2), "utf-8");
     } catch (err) {
       console.warn("Could not persist CareerOS state to disk:", err);
     }
@@ -766,8 +866,8 @@ class CareerStore {
   }
 }
 
-function hydratedOrRaw(state: CareerGraphState): CareerGraphState {
-  return hydrateWithDefaults(state);
+export function createCareerStore(dataFilePath?: string): CareerStore {
+  return new CareerStore(dataFilePath);
 }
 
-export const careerStore = new CareerStore();
+export const careerStore = createCareerStore();

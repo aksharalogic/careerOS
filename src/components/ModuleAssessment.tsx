@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, CheckCircle2, Loader2, Sparkles, Target } from "lucide-react";
 import { ASSESSMENT_DOMAINS, type AssessmentDomain } from "../data/gamesAndAssessments";
 import { ALL_LEARNING_TOPICS } from "../data/learningCurriculum";
@@ -10,6 +10,7 @@ import type {
   ModuleId,
   SkillItem,
 } from "../types/career";
+import { IsoModuleEmblem } from "./ArchAccents";
 
 interface ModuleAssessmentProps {
   state: CareerGraphState;
@@ -32,12 +33,16 @@ export function ModuleAssessment({
   const [submitting, setSubmitting] = useState(false);
   const [aiGapLoading, setAiGapLoading] = useState(false);
 
-  const startAssessment = (domain: AssessmentDomain) => {
+  useEffect(() => {
+    setLatestResult(state.assessmentResults[0] || null);
+  }, [state.assessmentResults]);
+
+  const startAssessment = useCallback((domain: AssessmentDomain) => {
     setActiveDomain(domain);
     setAnswers({});
-  };
+  }, []);
 
-  const handleGrade = async () => {
+  const handleGrade = useCallback(async () => {
     if (!activeDomain) return;
     setSubmitting(true);
     try {
@@ -78,9 +83,9 @@ export function ModuleAssessment({
     } finally {
       setSubmitting(false);
     }
-  };
+  }, [activeDomain, answers, onStateChange, onError]);
 
-  const handleAiSkillAudit = async () => {
+  const handleAiSkillAudit = useCallback(async () => {
     setAiGapLoading(true);
     try {
       const res = await api.post<{ skills: SkillItem[]; state: CareerGraphState }>(
@@ -93,39 +98,55 @@ export function ModuleAssessment({
     } finally {
       setAiGapLoading(false);
     }
-  };
+  }, [state.profile.courseworkAndExperience, onStateChange, onError]);
+
+  const lastResultByDomain = useMemo(() => {
+    const map = new Map<string, AssessmentResultRecord>();
+    for (const r of state.assessmentResults) {
+      if (!map.has(r.domainId)) map.set(r.domainId, r);
+    }
+    return map;
+  }, [state.assessmentResults]);
 
   return (
     <div className="space-y-6">
       <section className="cos-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-[var(--text-secondary)]">
-            6 Core CSE Domains · Results automatically update your skills & study recommendations
-          </p>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1">Skill Assessment</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Test your readiness across Programming, Web, Data Structures, Databases, Problem Solving, and Technical Knowledge.
-          </p>
+        <div className="flex items-start gap-4">
+          <IsoModuleEmblem module="assessment" className="w-10 h-10 shrink-0 hidden sm:block" />
+          <div>
+            <p className="text-xs font-medium text-[var(--text-secondary)]">
+              6 Core CSE Domains · Results automatically update your skills & study recommendations
+            </p>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1">Skill Assessment</h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Test your readiness across Programming, Web, Data Structures, Databases, Problem Solving, and Technical Knowledge.
+            </p>
+          </div>
         </div>
         <button
+          type="button"
           onClick={handleAiSkillAudit}
           disabled={aiGapLoading}
           className="cos-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
         >
-          {aiGapLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+          {aiGapLoading ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
           {aiGapLoading ? "Auditing Skills..." : "Refresh AI Skill Matrix"}
         </button>
       </section>
 
-      {/* Active Quiz Flow */}
       {activeDomain ? (
         <section className="cos-card p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
             <div>
-              <p className="text-xs text-[var(--accent-terracotta)] font-semibold">Active Assessment</p>
+              <p className="text-xs text-[var(--text-terracotta)] font-semibold">Active Assessment</p>
               <h2 className="text-xl font-bold text-[var(--text-primary)]">{activeDomain.name}</h2>
             </div>
             <button
+              type="button"
               onClick={() => setActiveDomain(null)}
               className="cos-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
             >
@@ -135,10 +156,10 @@ export function ModuleAssessment({
 
           <div className="space-y-5">
             {activeDomain.questions.map((q, idx) => (
-              <div key={q.id} className="cos-surface p-4 space-y-3">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
+              <fieldset key={q.id} className="cos-surface p-4 space-y-3">
+                <legend className="text-sm font-semibold text-[var(--text-primary)] px-1">
                   {idx + 1}. {q.question}
-                </p>
+                </legend>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {q.options.map((opt, oIdx) => (
                     <label
@@ -146,7 +167,7 @@ export function ModuleAssessment({
                       className={`flex items-center gap-2 p-2.5 rounded border text-xs cursor-pointer ${
                         answers[q.id] === oIdx
                           ? "border-[var(--accent-terracotta)] bg-[var(--bg-surface)]"
-                          : "border-[var(--border-hairline)] bg-[var(--bg-surface)]/50"
+                          : "border-[var(--border-hairline)] bg-[var(--bg-surface)]"
                       }`}
                     >
                       <input
@@ -159,12 +180,13 @@ export function ModuleAssessment({
                     </label>
                   ))}
                 </div>
-              </div>
+              </fieldset>
             ))}
           </div>
 
           <div className="flex justify-end">
             <button
+              type="button"
               onClick={handleGrade}
               disabled={
                 submitting || Object.keys(answers).length < activeDomain.questions.length
@@ -176,10 +198,9 @@ export function ModuleAssessment({
           </div>
         </section>
       ) : (
-        /* Domain Cards Grid */
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {ASSESSMENT_DOMAINS.map((domain) => {
-            const last = state.assessmentResults.find((r) => r.domainId === domain.id);
+            const last = lastResultByDomain.get(domain.id);
             return (
               <div key={domain.id} className="cos-card p-5 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
@@ -188,7 +209,7 @@ export function ModuleAssessment({
                       {domain.questions.length} questions
                     </span>
                     {last && (
-                      <span className="font-mono font-bold text-[var(--accent-sage)]">
+                      <span className="font-mono font-bold text-[var(--text-sage)]">
                         Last: {last.scorePct}%
                       </span>
                     )}
@@ -199,10 +220,11 @@ export function ModuleAssessment({
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => startAssessment(domain)}
                   className="cos-btn-primary w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold cursor-pointer"
                 >
-                  <Target className="w-3.5 h-3.5" />
+                  <Target className="w-3.5 h-3.5" aria-hidden="true" />
                   {last ? "Retake Assessment" : "Start Assessment"}
                 </button>
               </div>
@@ -211,7 +233,6 @@ export function ModuleAssessment({
         </section>
       )}
 
-      {/* Assessment Results & Personalized Recommendations */}
       {latestResult && (
         <section className="cos-card p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
@@ -229,7 +250,7 @@ export function ModuleAssessment({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="cos-surface p-4 space-y-1.5">
-              <p className="font-bold text-[var(--accent-sage)]">Strengths</p>
+              <p className="font-bold text-[var(--text-sage)]">Strengths</p>
               <p className="text-[var(--text-primary)]">
                 {latestResult.strengths.length > 0
                   ? latestResult.strengths.join(" · ")
@@ -237,7 +258,7 @@ export function ModuleAssessment({
               </p>
             </div>
             <div className="cos-surface p-4 space-y-1.5">
-              <p className="font-bold text-[var(--accent-terracotta)]">Areas Needing Improvement</p>
+              <p className="font-bold text-[var(--text-terracotta)]">Areas Needing Improvement</p>
               <p className="text-[var(--text-primary)]">
                 {latestResult.improvements.length > 0
                   ? latestResult.improvements.join(" · ")
@@ -258,13 +279,14 @@ export function ModuleAssessment({
                   return (
                     <button
                       key={tid}
+                      type="button"
                       onClick={() => onNavigate("learning", { topicId: tid })}
                       className="cos-surface w-full p-3 flex items-center justify-between text-xs hover:border-[var(--accent-terracotta)] cursor-pointer"
                     >
                       <span className="font-semibold text-[var(--text-primary)]">
                         Stage {topic.stageNumber}: {topic.title}
                       </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[var(--text-terracotta)]" aria-hidden="true" />
                     </button>
                   );
                 })}
@@ -282,13 +304,14 @@ export function ModuleAssessment({
                   return (
                     <button
                       key={pid}
+                      type="button"
                       onClick={() => onNavigate("arena", { problemId: pid })}
                       className="cos-surface w-full p-3 flex items-center justify-between text-xs hover:border-[var(--accent-terracotta)] cursor-pointer"
                     >
                       <span className="font-semibold text-[var(--text-primary)]">
                         {prob.title} ({prob.difficulty})
                       </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[var(--text-terracotta)]" aria-hidden="true" />
                     </button>
                   );
                 })}
@@ -298,7 +321,6 @@ export function ModuleAssessment({
         </section>
       )}
 
-      {/* Live Skill Matrix */}
       <section className="cos-card p-6 space-y-4">
         <h2 className="text-base font-bold text-[var(--text-primary)]">
           Current Student Skill Matrix ({state.skills.length})
@@ -311,15 +333,15 @@ export function ModuleAssessment({
                 <span
                   className={`font-semibold ${
                     s.status === "verified"
-                      ? "text-[var(--accent-sage)]"
+                      ? "text-[var(--text-sage)]"
                       : s.status === "developing"
-                      ? "text-[var(--accent-slate)]"
-                      : "text-[var(--accent-terracotta)]"
+                      ? "text-[var(--text-slate)]"
+                      : "text-[var(--text-terracotta)]"
                   }`}
                 >
                   {s.status === "verified" ? (
                     <span className="inline-flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Verified
                     </span>
                   ) : s.status === "developing" ? (
                     "Developing"
